@@ -9,7 +9,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const COLORS = { hafta: "#FF865F", konu: "#1B7A3E", uygulama: "#B07A12", baslangic: "#2F6690", sablon: "#7A806F" };
 
 let G = null;                 // {nodes, edges, weeks, groups}
-let progress = { read: {}, weeks: {} };
+let progress = { read: {}, weeks: {}, tasks: {} };
 let byId = {};
 let selected = null;
 const backStack = [];
@@ -28,6 +28,14 @@ async function init() {
   openNote(byId[fromHash] ? fromHash : currentWeek().id, false);
 }
 
+// Haftanın doluluğu: Obsidian'da hafta işaretliyse %100, değilse yapılan görev oranı.
+function weekPct(w) {
+  if (progress.weeks[w.id]) return 100;
+  const total = (w.tasks || []).length;
+  return total ? Math.round((progress.tasks?.[w.id] || []).length / total * 100) : 0;
+}
+const weekById = (id) => G.weeks.find((w) => w.id === id);
+
 const isDone = (n) => n.group === "hafta" ? !!progress.weeks[n.id] : !!progress.read[n.id];
 function currentWeek() { return G.weeks.find((w) => !progress.weeks[w.id]) || G.weeks[G.weeks.length - 1]; }
 
@@ -35,7 +43,7 @@ async function setProgress(kind, item, value) {
   const r = await fetch("/api/learn/progress", { method: "POST", headers: H, body: JSON.stringify({ kind, item, value }) });
   if (r.ok) progress = await r.json();
   else alert("İlerleme kaydedilemedi: " + ((await r.json().catch(() => ({}))).error || "sunucu hatası"));
-  updateProgress(); buildPath(); paintNodes(); updateMark();
+  updateProgress(); buildPath(); paintNodes(); updateMark(); paintTasks();
 }
 
 function updateProgress() {
@@ -51,18 +59,31 @@ $("next-step").addEventListener("click", () => openNote(currentWeek().id));
 
 // ---------- adım adım yol ----------
 function buildPath() {
-  const ol = $("path-steps"); ol.replaceChildren();
+  const ol = $("path-steps");
+  if (ol.children.length !== G.weeks.length) {
+    ol.replaceChildren();
+    for (const w of G.weeks) {
+      const li = el("li"); li.dataset.week = w.id;
+      const b = el("button", "step"); b.type = "button";
+      const fill = el("i", "step-fill"); fill.setAttribute("aria-hidden", "true");
+      const pct = el("em", "step-pct");
+      b.append(fill, el("b", null, "HAFTA " + String(w.n).padStart(2, "0")), el("span", null, w.title), pct);
+      b.addEventListener("click", () => openNote(w.id));
+      li.append(b); ol.append(li);
+    }
+  }
   const cw = currentWeek();
-  for (const w of G.weeks) {
-    const li = el("li");
-    if (progress.weeks[w.id]) li.classList.add("done");
-    if (w.id === cw.id && !progress.weeks[w.id]) li.classList.add("current");
-    if (selected === w.id) li.classList.add("active");
-    const b = el("button", "step"); b.type = "button";
-    b.append(el("b", null, "HAFTA " + String(w.n).padStart(2, "0")), el("span", null, w.title));
-    b.setAttribute("aria-label", `Hafta ${w.n}: ${w.title}${progress.weeks[w.id] ? " (tamamlandı)" : ""}`);
-    b.addEventListener("click", () => openNote(w.id));
-    li.append(b); ol.append(li);
+  for (const li of ol.children) {
+    const w = weekById(li.dataset.week), pct = weekPct(w), b = li.firstChild;
+    li.classList.toggle("done", !!progress.weeks[w.id]);
+    li.classList.toggle("current", w.id === cw.id && !progress.weeks[w.id]);
+    li.classList.toggle("active", selected === w.id);
+    li.classList.toggle("started", pct > 0);
+    // İlk çizimde 0'dan başlasın ki dolum animasyonu görünsün.
+    requestAnimationFrame(() => b.style.setProperty("--pct", pct + "%"));
+    b.querySelector(".step-pct").textContent = pct ? "%" + pct : "";
+    const n = (progress.tasks?.[w.id] || []).length;
+    b.setAttribute("aria-label", `Hafta ${w.n}: ${w.title} — ${progress.weeks[w.id] ? "tamamlandı" : `${n}/${w.tasks.length} görev, yüzde ${pct}`}`);
   }
 }
 
@@ -251,6 +272,7 @@ async function openNote(id, push = true) {
     $("reader-path").textContent = "eğitim/" + n.path;
     body.innerHTML = renderMarkdown(n.text); // renderMarkdown tüm metni önce HTML-kaçışlar
     body.querySelectorAll("a.wiki").forEach((a) => a.addEventListener("click", (ev) => { ev.preventDefault(); if (byId[a.dataset.note]) openNote(a.dataset.note); }));
+    if (byId[id].group === "hafta") addTaskBoxes(body, weekById(id));
     body.closest(".reader").scrollTop = 0;
   } catch (e) { body.replaceChildren(el("p", "note", "Not açılamadı: " + (e.message || "ağ hatası"))); }
   renderBacklinks(id);
@@ -269,6 +291,49 @@ function renderBacklinks(id) {
     const li = el("li"); const a = el("a", null, byId[s].title); a.href = "#not=" + encodeURIComponent(s);
     a.addEventListener("click", (ev) => { ev.preventDefault(); openNote(s); });
     li.append(a); ul.append(li);
+  }
+}
+
+// Hafta notundaki "**Hedef:**", "**Uygulama:**" … başlıklarının önüne tik kutusu koyar.
+function addTaskBoxes(body, w) {
+  if (!w) return;
+  const byLabel = Object.fromEntries(w.tasks.map((t) => [t.label + ":", t]));
+  for (const strong of body.querySelectorAll("strong")) {
+    const t = byLabel[strong.textContent.trim()];
+    if (!t) continue;
+    const box = el("button", "task-box"); box.type = "button"; box.dataset.task = t.key;
+    box.addEventListener("click", () => {
+      const done = (progress.tasks?.[w.id] || []).includes(t.key);
+      box.disabled = true;
+      setProgress("tasks", `${w.id}.${t.key}`, !done).finally(() => { box.disabled = false; });
+    });
+    strong.before(box);
+    strong.classList.add("task-label");
+  }
+  const meter = el("div", "week-meter");
+  meter.innerHTML = '<div class="bar"><span></span></div><small></small>';
+  const h1 = body.querySelector("h1");
+  (h1 || body.firstChild)?.after(meter);
+  paintTasks();
+}
+
+function paintTasks() {
+  const w = weekById(selected), body = $("reader-body");
+  if (!w) return;
+  const done = progress.tasks?.[w.id] || [];
+  body.querySelectorAll(".task-box").forEach((b) => {
+    const on = done.includes(b.dataset.task);
+    b.setAttribute("aria-pressed", String(on));
+    b.setAttribute("aria-label", (on ? "Yapıldı: " : "Yapılmadı: ") + b.nextElementSibling.textContent.replace(/:$/, ""));
+    b.textContent = on ? "✓" : "";
+  });
+  const meter = body.querySelector(".week-meter");
+  if (meter) {
+    const pct = weekPct(w);
+    requestAnimationFrame(() => { meter.querySelector("span").style.width = pct + "%"; });
+    meter.querySelector("small").textContent = progress.weeks[w.id]
+      ? "Hafta tamamlandı · %100"
+      : `${done.length}/${w.tasks.length} görev · %${pct}` + (done.length === w.tasks.length ? " — hepsi bitti, aşağıdan haftayı tamamlayabilirsin" : "");
   }
 }
 
@@ -336,7 +401,7 @@ function renderMarkdown(src) {
 async function refreshProgress() {
   try {
     const p = await (await fetch("/api/learn/progress")).json();
-    if (JSON.stringify(p) !== JSON.stringify(progress)) { progress = p; updateProgress(); buildPath(); paintNodes(); updateMark(); }
+    if (JSON.stringify(p) !== JSON.stringify(progress)) { progress = p; updateProgress(); buildPath(); paintNodes(); updateMark(); paintTasks(); }
   } catch {}
 }
 window.addEventListener("focus", refreshProgress);

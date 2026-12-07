@@ -40,6 +40,25 @@ li.current .step b { color:var(--accent); }
 li.current .step b::after { content:" · sıradaki"; }
 li.active .step { background:#24603F; }
 
+/* Hafta kartı görev yüzdesiyle soldan sağa dolar */
+.learn .step { position:relative; overflow:hidden; isolation:isolate; }
+.step-fill { position:absolute; inset:0 auto 0 0; width:var(--pct, 0%); background:linear-gradient(90deg, #1F6B3B, #26804A); box-shadow:inset -3px 0 0 var(--accent); z-index:-1; transition:width .7s cubic-bezier(.22,1,.36,1); }
+li.done .step-fill { background:linear-gradient(90deg, #1B7A3E, #2E9A55); box-shadow:none; }
+.step-pct { position:absolute; right:8px; top:7px; font-style:normal; font-family:var(--font-head); font-size:.72rem; font-weight:700; color:#8BE0A4; }
+li.done .step-pct { display:none; }
+@media (prefers-reduced-motion: reduce) { .step-fill, .week-meter .bar span { transition:none; } }
+
+/* Hafta notunda görev tikleri */
+.learn .task-box { display:inline-flex; align-items:center; justify-content:center; width:1.35em; height:1.35em; margin-right:6px; vertical-align:-.2em; padding:0; border:2px solid var(--primary); border-radius:5px; background:#fff; color:var(--on-primary); font-size:.85rem; font-weight:700; line-height:1; transition:background .25s, transform .15s; }
+.learn .task-box:hover { background:var(--surface2); }
+.learn .task-box[aria-pressed="true"] { background:var(--primary); animation:tick-pop .3s ease-out; }
+.learn .task-box:focus-visible { outline:3px solid var(--accent); outline-offset:1px; }
+@keyframes tick-pop { 0% { transform:scale(.7); } 60% { transform:scale(1.15); } 100% { transform:scale(1); } }
+.week-meter { display:flex; align-items:center; gap:10px; margin:-4px 0 12px; }
+.week-meter .bar { flex:1; max-width:280px; background:var(--line-soft); height:10px; }
+.week-meter .bar span { background:var(--primary); transition:width .7s cubic-bezier(.22,1,.36,1); }
+.week-meter small { color:var(--muted); font-size:.82rem; }
+
 /* Harita + okuyucu */
 .learn-layout { display:grid; grid-template-columns: minmax(0,1.35fr) minmax(340px,1fr); gap:16px; padding:8px 20px 20px; }
 .graph-wrap { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow); padding:10px; display:flex; flex-direction:column; min-height:600px; }

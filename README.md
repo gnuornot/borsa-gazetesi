@@ -76,7 +76,8 @@ Panelin üstündeki "Eğitim" sekmesinden açılır.
 - Üstte 12 haftalık "Adım adım yol" (`01-Yol-Haritasi.md` içindeki `## Hafta NN — …` başlıklarından üretilir); haftalar haritanın altında turuncu bir yol olarak görünür, her hafta konu notuna kesikli çizgiyle bağlıdır.
 - Not tıklanınca sağda açılır; nottaki `[[bağlantılar]]` tıklanabilir, ← ile geri dönülür. Üzerine gelince komşu notlar vurgulanır; sürükle/yakınlaştır/kaydır; tür filtresi ve not arama var.
 - Hafta ilerlemesi Obsidian ile eşittir: tek kaynak `eğitim/04-Ilerleme-Takibi.md` içindeki `- [ ] Hafta NN — …` satırlarıdır. Sitede "Bu haftayı tamamladım" yalnız o satırın kutusunu değiştirir; Obsidian'da işaretlenen kutu sekmeye dönünce (ya da 30 sn içinde) sitede görünür.
-- "Okudum" işaretlerinin Obsidian karşılığı yok; `web/data/learn-progress.json` içinde tutulur.
+- Hafta notunda her görevin (Öğrenilecek terimler, Hedef, İzle/oku, Uygulama, Hafta sonu çıktısı, Geçiş ölçütü) yanında tik kutusu var. İşaretledikçe üstteki hafta kartı ve notun başındaki çubuk yüzdeyle dolar. Obsidian'da tamamlanmış hafta %100 görünür.
+- "Okudum" işaretlerinin ve görev tiklerinin Obsidian karşılığı yok; `web/data/learn-progress.json` içinde tutulur.
 - `scripts/verify_handoff.py` artık işaretli onay kutularını kullanıcı ilerlemesi sayar; kutu dışındaki her değişikliği yine hata olarak bildirir.
 
 ![Eğitim haritası: üstte 12 haftalık yol, solda notların bağlantı haritası, sağda açık not](ekran-goruntuleri/egitim-haritasi.png)

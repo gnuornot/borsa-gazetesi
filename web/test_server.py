@@ -154,6 +154,26 @@ class Learning(unittest.TestCase):
         self.assertIn("[[02-Borsa-BIST-ve-Islemler]]", n["text"])
         self.assertIsNone(learning.note("../../etc/passwd"))
 
+    def test_week_tasks(self):
+        w = learning.graph()["weeks"][1]
+        self.assertEqual([t["key"] for t in w["tasks"]],
+                         ["ogrenilecek-terimler", "hedef", "izle-oku", "uygulama", "hafta-sonu-ciktisi", "gecis-olcutu"])
+        tmp = Path(__file__).parent / "data" / "test-progress-tasks.json"
+        orig, learning.PROGRESS = learning.PROGRESS, tmp
+        try:
+            d = learning.set_progress("tasks", "hafta-02.uygulama", True)
+            d = learning.set_progress("tasks", "hafta-02.hedef", True)
+            self.assertEqual(d["tasks"], {"hafta-02": ["hedef", "uygulama"]})
+            d = learning.set_progress("tasks", "hafta-02.hedef", False)
+            d = learning.set_progress("tasks", "hafta-02.uygulama", False)
+            self.assertEqual(d["tasks"], {})
+            for bad in ("hafta-02.konu-notu", "hafta-02.yok", "hafta-13.hedef", "hafta-02", "../x.hedef"):
+                with self.assertRaises(ValueError):
+                    learning.set_progress("tasks", bad, True)
+        finally:
+            learning.PROGRESS = orig
+            tmp.unlink(missing_ok=True)
+
     def test_progress_validation_and_save(self):
         tmp = Path(__file__).parent / "data" / "test-progress.json"
         orig, learning.PROGRESS = learning.PROGRESS, tmp
