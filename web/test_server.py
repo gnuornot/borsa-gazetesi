@@ -138,6 +138,11 @@ class Market(unittest.TestCase):
 import learning  # noqa: E402
 
 
+def _unmark_weeks(path):
+    """Testler kopyada çalışır; Özcan'ın gerçek ilerlemesinden bağımsız olsun diye hafta kutuları boşaltılır."""
+    path.write_text(learning.WEEK_BOX.sub(lambda m: m.group(1) + " " + m.group(3), path.read_text("utf-8")), "utf-8")
+
+
 class Learning(unittest.TestCase):
     def test_graph_has_all_notes_and_weeks(self):
         g = learning.graph()
@@ -196,6 +201,7 @@ class Learning(unittest.TestCase):
         src = learning.NOTES_DIR / "04-Ilerleme-Takibi.md"
         tmpdir = Path(tempfile.mkdtemp())
         shutil.copy(src, tmpdir / src.name)
+        _unmark_weeks(tmpdir / src.name)
         orig = learning.NOTES_DIR
         learning.NOTES_DIR = tmpdir
         try:
@@ -226,6 +232,7 @@ class Learning(unittest.TestCase):
         import tempfile
         tmp = Path(tempfile.mkdtemp())
         shutil.copytree(learning.NOTES_DIR, tmp / "eğitim")
+        _unmark_weeks(tmp / "eğitim" / "04-Ilerleme-Takibi.md")
         return tmp, shutil
 
     def test_all_tasks_complete_the_week(self):
