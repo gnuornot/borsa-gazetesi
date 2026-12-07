@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notlarım — Finans Paneli</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="learn.css">
+<link rel="stylesheet" href="notlarim.css">
+</head>
+<body class="learn notebook">
+<header class="topbar">
+  <nav class="site-nav" aria-label="Site">
+    <a href="/">Piyasalar</a>
+    <a href="/learn.html">Eğitim</a>
+    <a href="/notlarim.html" aria-current="page">Notlarım</a>
+  </nav>
+  <span id="save-status" class="save-status" role="status" aria-live="polite"></span>
+</header>
+
+<div class="nb-layout">
+  <nav class="nb-side" aria-label="Defterler">
+    <h2>Kayıt defterleri</h2>
+    <p class="nb-help">Şablonlardan istediğin kadar kayıt aç.</p>
+    <ul id="multi-forms" class="nb-forms"></ul>
+    <h2>Çalışma sayfaları</h2>
+    <p class="nb-help">Eğitimin senden doldurmanı istediği sayfalar.</p>
+    <ul id="single-forms" class="nb-forms"></ul>
+    <p class="nb-help nb-store">Yazdıkların bu bilgisayarda <code>web/data/my-notes.json</code> dosyasına otomatik kaydedilir; sunucuyu kapatınca kaybolmaz. Eğitim notları değişmez.</p>
+  </nav>
+
+  <main class="nb-main">
+    <div id="entries" class="nb-entries" hidden>
+      <div class="nb-entries-head">
+        <h2 id="entries-title"></h2>
+        <button id="new-entry" type="button" class="primary">+ Yeni kayıt</button>
+      </div>
+      <ul id="entry-list"></ul>
+    </div>
+    <article id="editor" class="nb-editor">
+      <p class="note">Soldan bir defter ya da çalışma sayfası seç.</p>
+    </article>
+  </main>
+</div>
+<script src="notlarim.js"></script>
+</body>
+</html>

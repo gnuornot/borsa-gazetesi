@@ -9,7 +9,8 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const COLORS = { hafta: "#FF865F", konu: "#1B7A3E", uygulama: "#B07A12", baslangic: "#2F6690", sablon: "#7A806F" };
 
 let G = null;                 // {nodes, edges, weeks, groups}
-let progress = { read: {}, weeks: {}, tasks: {} };
+let progress = { read: {}, weeks: {}, tasks: {}, checks: {} };
+let noteChecks = [];   // açık nottaki "- [ ]" görevleri (sunucudan)
 let byId = {};
 let selected = null;
 const backStack = [];
@@ -272,7 +273,9 @@ async function openNote(id, push = true) {
     $("reader-path").textContent = "eğitim/" + n.path;
     body.innerHTML = renderMarkdown(n.text); // renderMarkdown tüm metni önce HTML-kaçışlar
     body.querySelectorAll("a.wiki").forEach((a) => a.addEventListener("click", (ev) => { ev.preventDefault(); if (byId[a.dataset.note]) openNote(a.dataset.note); }));
+    noteChecks = n.checks || [];
     if (byId[id].group === "hafta") addTaskBoxes(body, weekById(id));
+    else addCheckBoxes(body, id);
     body.closest(".reader").scrollTop = 0;
   } catch (e) { body.replaceChildren(el("p", "note", "Not açılamadı: " + (e.message || "ağ hatası"))); }
   renderBacklinks(id);
@@ -309,6 +312,10 @@ function addTaskBoxes(body, w) {
     });
     strong.before(box);
     strong.classList.add("task-label");
+    if (t.key === "hafta-sonu-ciktisi") {
+      const a = el("a", "to-notebook", "Notlarım'da yaz →"); a.href = "/notlarim.html#Ders-Notu";
+      strong.parentElement.append(" ", a);
+    }
   }
   const meter = el("div", "week-meter");
   meter.innerHTML = '<div class="bar"><span></span></div><small></small>';
@@ -317,11 +324,40 @@ function addTaskBoxes(body, w) {
   paintTasks();
 }
 
+// Notlardaki "- [ ] …" görevlerini tıklanabilir tik yapar (hafta satırları hariç; onlar haftanın kendisi).
+function addCheckBoxes(body, noteId) {
+  let i = 0;
+  for (const li of body.querySelectorAll("li.task")) {
+    if (/^Hafta\s+\d/.test(li.textContent.replace(/^[☐☑]/, "").trim())) continue;
+    const c = noteChecks[i++]; if (!c) break;
+    const box = el("button", "task-box"); box.type = "button"; box.dataset.check = c.key;
+    box.addEventListener("click", () => {
+      if (c.in_note) return;
+      const on = (progress.checks?.[noteId] || []).includes(c.key);
+      box.disabled = true;
+      setProgress("checks", `${noteId}.${c.key}`, !on).finally(() => { box.disabled = false; });
+    });
+    li.querySelector(".box")?.replaceWith(box);
+    li.classList.add("checkable");
+  }
+  paintTasks();
+}
+
 function paintTasks() {
-  const w = weekById(selected), body = $("reader-body");
+  const body = $("reader-body");
+  const noteDone = progress.checks?.[selected] || [];
+  body.querySelectorAll(".task-box[data-check]").forEach((b) => {
+    const c = noteChecks.find((x) => x.key === b.dataset.check);
+    const on = c.in_note || noteDone.includes(c.key);
+    b.setAttribute("aria-pressed", String(on));
+    b.textContent = on ? "✓" : "";
+    b.title = c.in_note ? "Obsidian'da işaretli (orada değiştir)" : "";
+    b.setAttribute("aria-label", (on ? "Yapıldı: " : "Yapılmadı: ") + b.parentElement.textContent.trim().slice(0, 80));
+  });
+  const w = weekById(selected);
   if (!w) return;
   const done = progress.tasks?.[w.id] || [];
-  body.querySelectorAll(".task-box").forEach((b) => {
+  body.querySelectorAll(".task-box[data-task]").forEach((b) => {
     const on = done.includes(b.dataset.task);
     b.setAttribute("aria-pressed", String(on));
     b.setAttribute("aria-label", (on ? "Yapıldı: " : "Yapılmadı: ") + b.nextElementSibling.textContent.replace(/:$/, ""));
@@ -333,7 +369,7 @@ function paintTasks() {
     requestAnimationFrame(() => { meter.querySelector("span").style.width = pct + "%"; });
     meter.querySelector("small").textContent = progress.weeks[w.id]
       ? "Hafta tamamlandı · %100"
-      : `${done.length}/${w.tasks.length} görev · %${pct}` + (done.length === w.tasks.length ? " — hepsi bitti, aşağıdan haftayı tamamlayabilirsin" : "");
+      : `${done.length}/${w.tasks.length} görev · %${pct} — hepsi işaretlenince hafta kendiliğinden tamamlanır`;
   }
 }
 

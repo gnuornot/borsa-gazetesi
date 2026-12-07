@@ -23,6 +23,7 @@ import urllib.parse as _up
 
 import market
 import learning
+import notebook
 
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("PORT", "8430"))
@@ -247,6 +248,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(n) if n else self._json({"error": "not bulunamadı"}, 404)
             if u.path == "/api/learn/progress":
                 return self._json(learning.load_progress())
+            if u.path == "/api/notebook":
+                return self._json({"forms": notebook.forms(), **notebook.load()})
             if u.path == "/api/keywords":
                 return self._json(market.keywords(q.get("symbol", ""), q.get("name", "")))
         except ValueError as e:
@@ -272,6 +275,17 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(learning.set_progress(b.get("kind"), b.get("item"), bool(b.get("value"))))
             except (ValueError, AttributeError):
                 return self._json({"error": "geçersiz ilerleme"}, 400)
+        if self.path in ("/api/notebook/save", "/api/notebook/delete"):
+            try:
+                n = int(self.headers.get("Content-Length", 0))
+                if n > 1_000_000:
+                    return self._json({"error": "kayıt çok büyük"}, 413)
+                b = json.loads(self.rfile.read(n))
+                if self.path.endswith("save"):
+                    return self._json(notebook.save(b.get("form"), b.get("entry"), b.get("values")))
+                return self._json(notebook.delete(b.get("form"), b.get("entry")))
+            except (ValueError, AttributeError, TypeError) as e:
+                return self._json({"error": str(e) or "geçersiz kayıt"}, 400)
         if self.path == "/api/watchlist":
             try:
                 n = min(int(self.headers.get("Content-Length", 0)), 20_000)

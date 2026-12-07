@@ -60,6 +60,8 @@ Haber listesinde her başlığın dili, kaynağı ve yayın saati yazılır; son
 
 "Yeşil Terminal": koyu orman yeşili zemin, krem kartlar, mercan ana eylem (`#228B22`, `#FFFDD0`, `#FF7F50`). Renkler `web/static/style.css` başındaki `:root` içinde. Yazı tipleri Google Fonts'tan yüklenir; internet yoksa sistem yazı tipi kullanılır.
 
+Koyu mod "Kömür Terminal": nötr kömür grisi zemin ve kartlar; yeşil butonlarda ve yükselişte, mercan ana eylemde. Panel açılışta işletim sisteminin açık/koyu ayarına uyar. Menüdeki ☀/☾ düğmesiyle o sekme için değiştirilebilir; panel yeniden açılınca ya da sistem ayarı değişince yine sistem ayarı geçerli olur (`web/static/theme.js`). Koyu renkler `style.css` içinde `:root[data-theme="dark"]` bloğundadır.
+
 <img src="ekran-goruntuleri/takip-listesi.png" alt="Takip listesi: favoriler yıldızla en üstte, mini grafikler, yükseliş yeşil, düşüş mercan" width="300">
 
 ## Eğitim notları
@@ -76,8 +78,18 @@ Panelin üstündeki "Eğitim" sekmesinden açılır.
 - Üstte 12 haftalık "Adım adım yol" (`01-Yol-Haritasi.md` içindeki `## Hafta NN — …` başlıklarından üretilir); haftalar haritanın altında turuncu bir yol olarak görünür, her hafta konu notuna kesikli çizgiyle bağlıdır.
 - Not tıklanınca sağda açılır; nottaki `[[bağlantılar]]` tıklanabilir, ← ile geri dönülür. Üzerine gelince komşu notlar vurgulanır; sürükle/yakınlaştır/kaydır; tür filtresi ve not arama var.
 - Hafta ilerlemesi Obsidian ile eşittir: tek kaynak `eğitim/04-Ilerleme-Takibi.md` içindeki `- [ ] Hafta NN — …` satırlarıdır. Sitede "Bu haftayı tamamladım" yalnız o satırın kutusunu değiştirir; Obsidian'da işaretlenen kutu sekmeye dönünce (ya da 30 sn içinde) sitede görünür.
-- Hafta notunda her görevin (Öğrenilecek terimler, Hedef, İzle/oku, Uygulama, Hafta sonu çıktısı, Geçiş ölçütü) yanında tik kutusu var. İşaretledikçe üstteki hafta kartı ve notun başındaki çubuk yüzdeyle dolar. Obsidian'da tamamlanmış hafta %100 görünür.
-- "Okudum" işaretlerinin ve görev tiklerinin Obsidian karşılığı yok; `web/data/learn-progress.json` içinde tutulur.
+- Hafta notunda yalnız yapılacak işlerin (İzle/oku, Uygulama, Hafta sonu çıktısı, Geçiş ölçütü) yanında tik kutusu var; Konu notu, Öğrenilecek terimler ve Hedef bilgi olarak kalır. İşaretledikçe üstteki hafta kartı ve notun başındaki çubuk yüzdeyle dolar. Hepsi işaretlenince hafta kendiliğinden tamamlanır (Obsidian'daki kutu da); bir tik geri alınırsa hafta da geri alınır.
+- Notlardaki `- [ ]` görev listeleri (ör. konu notlarındaki uygulamalar, video listesi) de sitede işaretlenebilir. Obsidian'da işaretli olanlar sitede işaretli görünür.
+- "Okudum" işaretlerinin ve sitede atılan görev tiklerinin Obsidian karşılığı yok; `web/data/learn-progress.json` içinde tutulur.
+
+## Notlarım
+
+Üstteki "Notlarım" sekmesi, eğitim notlarının senden yazmanı istediği yerleri forma çevirir:
+
+- **Kayıt defterleri:** Ders Notu, Haftalık Değerlendirme, Video Notu, Şirket İnceleme. Her şablondan istediğin kadar kayıt açılır.
+- **Çalışma sayfaları:** İlerleme Takibi, Açık Sorular, Hesap Alıştırmaları ("Kendine sor"), KAP ve TEFAS çalışması, Sanal Portföy, Bitirme Projesi.
+- Formlar notlardaki `Etiket: …` satırlarından, `…` bekleyen bölümlerden ve `…` içeren tablolardan otomatik çıkarılır (`web/notebook.py`); eğitim notları değişmez. Tablolara satır eklenebilir.
+- Yazdıkların otomatik kaydedilir ve `web/data/my-notes.json` içinde durur (depoya eklenmez); sunucuyu kapatıp açınca kaybolmaz.
 - `scripts/verify_handoff.py` artık işaretli onay kutularını kullanıcı ilerlemesi sayar; kutu dışındaki her değişikliği yine hata olarak bildirir.
 
 ![Eğitim haritası: üstte 12 haftalık yol, solda notların bağlantı haritası, sağda açık not](ekran-goruntuleri/egitim-haritasi.png)

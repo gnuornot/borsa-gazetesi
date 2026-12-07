@@ -156,18 +156,18 @@ class Learning(unittest.TestCase):
 
     def test_week_tasks(self):
         w = learning.graph()["weeks"][1]
-        self.assertEqual([t["key"] for t in w["tasks"]],
-                         ["ogrenilecek-terimler", "hedef", "izle-oku", "uygulama", "hafta-sonu-ciktisi", "gecis-olcutu"])
+        # Yalnız yapılacak işler tik alır; Konu notu / Öğrenilecek terimler / Hedef bilgi olarak kalır.
+        self.assertEqual([t["key"] for t in w["tasks"]], ["izle-oku", "uygulama", "hafta-sonu-ciktisi", "gecis-olcutu"])
         tmp = Path(__file__).parent / "data" / "test-progress-tasks.json"
         orig, learning.PROGRESS = learning.PROGRESS, tmp
         try:
             d = learning.set_progress("tasks", "hafta-02.uygulama", True)
-            d = learning.set_progress("tasks", "hafta-02.hedef", True)
-            self.assertEqual(d["tasks"], {"hafta-02": ["hedef", "uygulama"]})
-            d = learning.set_progress("tasks", "hafta-02.hedef", False)
+            d = learning.set_progress("tasks", "hafta-02.izle-oku", True)
+            self.assertEqual(d["tasks"], {"hafta-02": ["izle-oku", "uygulama"]})
+            d = learning.set_progress("tasks", "hafta-02.izle-oku", False)
             d = learning.set_progress("tasks", "hafta-02.uygulama", False)
             self.assertEqual(d["tasks"], {})
-            for bad in ("hafta-02.konu-notu", "hafta-02.yok", "hafta-13.hedef", "hafta-02", "../x.hedef"):
+            for bad in ("hafta-02.konu-notu", "hafta-02.hedef", "hafta-02.yok", "hafta-13.hedef", "hafta-02", "../x.hedef"):
                 with self.assertRaises(ValueError):
                     learning.set_progress("tasks", bad, True)
         finally:
@@ -219,6 +219,98 @@ class Learning(unittest.TestCase):
         finally:
             learning.NOTES_DIR = orig
             shutil.rmtree(tmpdir)
+
+
+    def _copy_notes(self):
+        import shutil
+        import tempfile
+        tmp = Path(tempfile.mkdtemp())
+        shutil.copytree(learning.NOTES_DIR, tmp / "eğitim")
+        return tmp, shutil
+
+    def test_all_tasks_complete_the_week(self):
+        tmp, shutil = self._copy_notes()
+        orig_dir, orig_prog = learning.NOTES_DIR, learning.PROGRESS
+        learning.NOTES_DIR, learning.PROGRESS = tmp / "eğitim", tmp / "p.json"
+        note = tmp / "eğitim" / "04-Ilerleme-Takibi.md"
+        before = note.read_bytes()
+        try:
+            keys = ["izle-oku", "uygulama", "hafta-sonu-ciktisi", "gecis-olcutu"]
+            for k in keys[:-1]:
+                d = learning.set_progress("tasks", "hafta-03." + k, True)
+            self.assertEqual(d["weeks"], {})
+            d = learning.set_progress("tasks", "hafta-03.gecis-olcutu", True)
+            self.assertEqual(d["weeks"], {"hafta-03": True})  # %100 → hafta tamamlandı
+            self.assertIn("- [x] Hafta 03", note.read_text("utf-8"))
+            d = learning.set_progress("tasks", "hafta-03.uygulama", False)
+            self.assertEqual(d["weeks"], {})  # tik geri alınınca hafta da geri alınır
+            self.assertEqual(note.read_bytes(), before)
+        finally:
+            learning.NOTES_DIR, learning.PROGRESS = orig_dir, orig_prog
+            shutil.rmtree(tmp)
+
+    def test_note_checkboxes(self):
+        c = learning.checks("01-Para-Enflasyon-Getiri")
+        self.assertEqual(len(c), 3)
+        self.assertEqual(learning.checks("04-Ilerleme-Takibi"), [])  # hafta satırları ayrı yönetilir
+        tmp = Path(__file__).parent / "data" / "test-progress-checks.json"
+        orig, learning.PROGRESS = learning.PROGRESS, tmp
+        try:
+            d = learning.set_progress("checks", "01-Para-Enflasyon-Getiri." + c[0]["key"], True)
+            self.assertEqual(d["checks"], {"01-Para-Enflasyon-Getiri": [c[0]["key"]]})
+            d = learning.set_progress("checks", "01-Para-Enflasyon-Getiri." + c[0]["key"], False)
+            self.assertEqual(d["checks"], {})
+            with self.assertRaises(ValueError):
+                learning.set_progress("checks", "01-Para-Enflasyon-Getiri.uydurma", True)
+        finally:
+            learning.PROGRESS = orig
+            tmp.unlink(missing_ok=True)
+
+
+import notebook  # noqa: E402
+
+
+class Notebook(unittest.TestCase):
+    def setUp(self):
+        self.orig, notebook.DATA = notebook.DATA, Path(__file__).parent / "data" / "test-my-notes.json"
+
+    def tearDown(self):
+        notebook.DATA.unlink(missing_ok=True)
+        notebook.DATA = self.orig
+
+    def test_forms_found_in_notes(self):
+        f = {x["id"]: x for x in notebook.forms()}
+        self.assertEqual(set(f), {"Ders-Notu", "Haftalik-Degerlendirme", "Video-Notu", "Sirket-Inceleme",
+                                  "04-Ilerleme-Takibi", "05-Acik-Sorular", "01-Hesap-Alistirmalari",
+                                  "02-KAP-ve-TEFAS-Calismasi", "03-Sanal-Portfoy", "04-Bitis-Projesi"})
+        keys = [b["key"] for b in f["Ders-Notu"]["blocks"]]
+        self.assertIn("kendi-cumlemle-tanim", keys)
+        self.assertIn("sonuc", keys)
+        table = next(b for b in f["Sirket-Inceleme"]["blocks"] if b["type"] == "table")
+        self.assertEqual(table["rows"][0][0], "Hasılat")
+        self.assertFalse(table["addable"])
+        self.assertTrue(next(b for b in f["05-Acik-Sorular"]["blocks"] if b["type"] == "table")["addable"])
+
+    def test_save_load_delete_and_validation(self):
+        e = notebook.save("Ders-Notu", None, {"tarih": "8.12.2026", "kendi-cumlemle-tanim": "Reel getiri…", "yok": "x"})
+        self.assertEqual(e["values"], {"tarih": "8.12.2026", "kendi-cumlemle-tanim": "Reel getiri…"})
+        e2 = notebook.save("Ders-Notu", e["id"], {"tarih": "9.12.2026"})
+        self.assertEqual(e2["id"], e["id"])
+        self.assertEqual(len(notebook.load()["entries"]["Ders-Notu"]), 1)
+        # tek kayıtlı sayfa; tablo sabit hücreleri değiştirilemez
+        t = next(b for b in next(f for f in notebook.forms() if f["id"] == "Sirket-Inceleme")["blocks"] if b["type"] == "table")
+        s = notebook.save("Sirket-Inceleme", None, {t["key"]: [{"t": 0, "c": ["DEĞİŞTİ", "100", "2025", "s.4"]}]})
+        self.assertEqual(s["values"][t["key"]][0]["c"], ["Hasılat", "100", "2025", "s.4"])
+        a = notebook.save("05-Acik-Sorular", "baska", {})
+        self.assertEqual(a["id"], "tek")
+        for bad in [("yok", None, {}), ("Ders-Notu", "../x", {}), ("Ders-Notu", None, {"tarih": 5}),
+                    ("Ders-Notu", None, {"tarih": "x" * 20_001}), ("Sirket-Inceleme", None, {t["key"]: [{"t": 99, "c": []}]})]:
+            with self.assertRaises(ValueError):
+                notebook.save(*bad)
+        notebook.delete("Ders-Notu", e["id"])
+        self.assertNotIn("Ders-Notu", notebook.load()["entries"])
+        with self.assertRaises(ValueError):
+            notebook.delete("Ders-Notu", e["id"])
 
 
 if __name__ == "__main__":

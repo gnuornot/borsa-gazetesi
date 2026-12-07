@@ -39,7 +39,7 @@ function sparkline(points, up) {
   const d = points.map((p, i) => `${(i / (points.length - 1) * 82 + 1).toFixed(1)},${(32 - (p[1] - min) / span * 30).toFixed(1)}`).join(" ");
   const pl = document.createElementNS(SVGNS, "polyline");
   pl.setAttribute("points", d); pl.setAttribute("fill", "none"); pl.setAttribute("stroke-width", "1.6");
-  pl.setAttribute("stroke", up ? "#7CD67C" : "#FF7F50");
+  pl.style.stroke = up ? "var(--spark-up)" : "var(--spark-down)";
   svg.append(pl);
   return svg;
 }
@@ -216,6 +216,8 @@ let chartHover = false;   // fare grafikteyken başlık otomatik yenilemede ezil
 let measure = null;       // {start:{time,value}, end:{time,value}, line}
 let lastPoint = null;
 
+// Tema değişince grafik yeni renklerle yeniden çizilir (renkler çizim anında CSS değişkenlerinden okunur).
+document.addEventListener("temadegisti", () => { if (lw && lw.data) drawChart(lw.data); });
 function destroyChart() { if (lw) { lw.chart.remove(); lw = null; } measure = null; lastPoint = null; chartHover = false; }
 
 function drawChart(data) {
@@ -245,7 +247,7 @@ function drawChart(data) {
   const chart = LWC.createChart(box, {
     autoSize: true,
     layout: { background: { type: "solid", color: "transparent" }, textColor: cssVar("--muted"), fontFamily: cssVar("--font-body"), attributionLogo: true },
-    grid: { vertLines: { visible: false }, horzLines: { color: "rgba(70,87,71,.12)" } },
+    grid: { vertLines: { visible: false }, horzLines: { color: cssVar("--chart-grid") } },
     rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.12, bottom: 0.08 } },
     timeScale: { borderVisible: false, timeVisible: intraday, secondsVisible: false, tickMarkFormatter: tick, fixLeftEdge: true, fixRightEdge: true },
     crosshair: {
@@ -258,7 +260,7 @@ function drawChart(data) {
   });
   const series = chart.addSeries(LWC.AreaSeries, {
     lineColor: lineC, lineWidth: 2,
-    topColor: up ? "rgba(27,122,62,.28)" : "rgba(208,83,47,.26)", bottomColor: "rgba(255,253,231,0)",
+    topColor: up ? cssVar("--chart-up-top") : cssVar("--chart-down-top"), bottomColor: cssVar("--chart-bottom"),
     priceLineVisible: false, lastValueVisible: true, crosshairMarkerRadius: 5,
     crosshairMarkerBorderColor: cssVar("--surface"), crosshairMarkerBackgroundColor: lineC,
     // Ölçek: taban çizgisi (önceki kapanış) görünür kalsın; en az fiyatın %0,3'ü kadar dikey aralık.

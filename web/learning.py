@@ -23,8 +23,11 @@ PROGRESS_NOTE = "04-Ilerleme-Takibi"
 WEEK_BOX = re.compile(r"^(\s*[-*] \[)([ xX])(\]\s+Hafta\s+(\d+)\b)", re.M)
 
 WIKILINK = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]")
-TASK_LABEL = re.compile(r"^\*\*([^*\n]+?):\*\*", re.M)  # haftanın görev satırları: **Hedef:** …
-NOT_TASKS = {"Konu notu"}
+TASK_LABEL = re.compile(r"^\*\*([^*\n]+?):\*\*", re.M)  # haftanın satırları: **Uygulama:** …
+# Haftada yapılacak işler bunlar; "Konu notu", "Öğrenilecek terimler" ve "Hedef" bilgi/yön notudur, tik almaz.
+WEEK_TASKS = ("İzle/oku", "Uygulama", "Hafta sonu çıktısı", "Geçiş ölçütü")
+# Notlardaki "- [ ] …" görevleri (hafta satırları hariç).
+CHECK_ITEM = re.compile(r"^\s*[-*] \[([ xX])\]\s+(?!Hafta\s+\d)(.+?)\s*$", re.M)
 _TR = str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU")
 
 
@@ -71,7 +74,7 @@ def weeks(notes: dict) -> list[dict]:
         topic = re.search(r"\*\*Konu notu:\*\*\s*\[\[([^\]|]+)", body)
         links = [l for l in dict.fromkeys(x.group(1).strip() for x in WIKILINK.finditer(body)) if l in notes]
         tasks = [{"key": _slug(t), "label": t} for t in dict.fromkeys(x.group(1).strip() for x in TASK_LABEL.finditer(body))
-                 if t not in NOT_TASKS]
+                 if t in WEEK_TASKS]
         out.append({"id": f"hafta-{int(m.group(1)):02d}", "n": int(m.group(1)), "title": m.group(2).strip(),
                     "topic": topic.group(1).strip() if topic else None, "links": links, "tasks": tasks,
                     "body": body.strip()})
@@ -111,7 +114,9 @@ def note(note_id: str) -> dict | None:
                         "text": f"# Hafta {w['n']:02d} — {w['title']}\n\n[[{ROADMAP}|Yol haritasının tamamı]]\n\n{w['body']}"}
         return None
     n = load_notes().get(note_id)
-    return {k: n[k] for k in ("id", "title", "group", "path", "text")} if n else None
+    if not n:
+        return None
+    return {**{k: n[k] for k in ("id", "title", "group", "path", "text")}, "checks": checks(note_id)}
 
 
 # ---------- ilerleme (kullanıcı işaretler) ----------
@@ -155,22 +160,41 @@ def _set_week_box(week_id: str, value: bool) -> None:
         tmp.replace(p)
 
 
+def checks(note_id: str) -> list[dict]:
+    """Bir nottaki "- [ ] …" görevleri: [{"key", "text", "in_note": Obsidian'da işaretli mi}]."""
+    n = load_notes().get(note_id)
+    if not n:
+        return []
+    out, seen = [], set()
+    for m in CHECK_ITEM.finditer(n["text"]):
+        key = _slug(re.sub(r"\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\[([^\]]+)\]\([^)]*\)", lambda x: x.group(2) or x.group(1) or x.group(3), m.group(2)))[:60]
+        if key and key not in seen:
+            seen.add(key)
+            out.append({"key": key, "text": m.group(2), "in_note": m.group(1) in "xX"})
+    return out
+
+
 def _load_json() -> dict:
     try:
         d = json.loads(PROGRESS.read_text("utf-8"))
         tasks = {k: sorted(set(v)) for k, v in dict(d.get("tasks", {})).items() if isinstance(v, list) and v}
-        return {"read": dict(d.get("read", {})), "tasks": tasks}
+        chk = {k: sorted(set(v)) for k, v in dict(d.get("checks", {})).items() if isinstance(v, list) and v}
+        return {"read": dict(d.get("read", {})), "tasks": tasks, "checks": chk}
     except (FileNotFoundError, json.JSONDecodeError):
-        return {"read": {}, "tasks": {}}
+        return {"read": {}, "tasks": {}, "checks": {}}
 
 
 def load_progress() -> dict:
     d = _load_json()
-    return {"read": d["read"], "tasks": d["tasks"], "weeks": note_weeks(), "weeks_source": f"eğitim/{PROGRESS_NOTE}.md"}
+    # Görev listesi değişirse eski (artık görev sayılmayan) tikler yüzdeyi şişirmesin.
+    valid = {w["id"]: {t["key"] for t in w["tasks"]} for w in weeks(load_notes())}
+    tasks = {w: [k for k in ks if k in valid.get(w, ())] for w, ks in d["tasks"].items()}
+    return {"read": d["read"], "tasks": {w: ks for w, ks in tasks.items() if ks}, "checks": d["checks"],
+            "weeks": note_weeks(), "weeks_source": f"eğitim/{PROGRESS_NOTE}.md"}
 
 
 def set_progress(kind: str, item: str, value: bool) -> dict:
-    if kind not in ("read", "weeks", "tasks") or not re.fullmatch(r"[\w\-.]{1,80}", item or ""):
+    if kind not in ("read", "weeks", "tasks", "checks") or not re.fullmatch(r"[\w\-.]{1,140}", item or ""):
         raise ValueError("geçersiz ilerleme")
     if kind == "weeks" and not re.fullmatch(r"hafta-\d{2}", item):
         raise ValueError("geçersiz hafta")
@@ -180,18 +204,34 @@ def set_progress(kind: str, item: str, value: bool) -> dict:
         week = next((w for w in weeks(load_notes()) if w["id"] == week_id), None)
         if not week or key not in {t["key"] for t in week["tasks"]}:
             raise ValueError("geçersiz görev")
+    if kind == "checks":
+        # item = "01-Para-Enflasyon-Getiri.reel-getiriyi-hesapla…"; görev o notta olmalı.
+        note_id, _, ckey = item.partition(".")
+        if ckey not in {c["key"] for c in checks(note_id)}:
+            raise ValueError("geçersiz görev")
     with _lock:
         if kind == "weeks":
             _set_week_box(item, value)
         else:
             d = _load_json()
-            if kind == "tasks":
-                done = set(d["tasks"].get(week_id, []))
-                done.add(key) if value else done.discard(key)
+            if kind in ("tasks", "checks"):
+                group, k = (week_id, key) if kind == "tasks" else (note_id, ckey)
+                done = set(d[kind].get(group, []))
+                if kind == "tasks":
+                    all_keys = {t["key"] for t in week["tasks"]}
+                    was_full = all_keys <= done
+                done.add(k) if value else done.discard(k)
                 if done:
-                    d["tasks"][week_id] = sorted(done)
+                    d[kind][group] = sorted(done)
                 else:
-                    d["tasks"].pop(week_id, None)
+                    d[kind].pop(group, None)
+                if kind == "tasks":
+                    # Bütün görevler işaretlenince hafta kendiliğinden tamamlanır (Obsidian kutusu da);
+                    # tam haftadan bir tik geri alınırsa hafta da geri alınır.
+                    if all_keys <= done and not note_weeks().get(week_id):
+                        _set_week_box(week_id, True)
+                    elif was_full and not all_keys <= done:
+                        _set_week_box(week_id, False)
             elif value:
                 d["read"][item] = True
             else:
