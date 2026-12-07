@@ -90,6 +90,8 @@ Panelin üstündeki "Eğitim" sekmesinden açılır.
 - **Çalışma sayfaları:** İlerleme Takibi, Açık Sorular, Hesap Alıştırmaları ("Kendine sor"), KAP ve TEFAS çalışması, Sanal Portföy, Bitirme Projesi.
 - Formlar notlardaki `Etiket: …` satırlarından, `…` bekleyen bölümlerden ve `…` içeren tablolardan otomatik çıkarılır (`web/notebook.py`); eğitim notları değişmez. Tablolara satır eklenebilir.
 - Yazdıkların otomatik kaydedilir ve `web/data/my-notes.json` içinde durur (depoya eklenmez); sunucuyu kapatıp açınca kaybolmaz.
+
+![Notlarım: solda defterler ve çalışma sayfaları, sağda Açık Sorular tablosu ve “Başlangıçta düşün” cevap alanı](ekran-goruntuleri/notlarim.png)
 - `scripts/verify_handoff.py` artık işaretli onay kutularını kullanıcı ilerlemesi sayar; kutu dışındaki her değişikliği yine hata olarak bildirir.
 
 ![Eğitim haritası: üstte 12 haftalık yol, solda notların bağlantı haritası, sağda açık not](ekran-goruntuleri/egitim-haritasi.png)

@@ -7,7 +7,7 @@ Haftalık ayıracağım süre: …
 Mevcut hafta: 1  
 Bu alanları kendi ilerlemene göre doldur.
 
-- [ ] Hafta 01 — Paranın dili ve alım gücü
+- [x] Hafta 01 — Paranın dili ve alım gücü
 - [ ] Hafta 02 — Risk, vade ve yatırım araçlarının haritası
 - [ ] Hafta 03 — Borsa, ortaklık ve BIST 100
 - [ ] Hafta 04 — Emirler, maliyetler ve piyasa işleyişi
