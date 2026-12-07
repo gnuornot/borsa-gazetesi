@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eğitim Haritası — Finans Paneli</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="learn.css">
+</head>
+<body class="learn">
+<header class="topbar">
+  <nav class="site-nav" aria-label="Site">
+    <a href="/">Piyasalar</a>
+    <a href="/learn.html" aria-current="page">Eğitim</a>
+  </nav>
+  <div class="progress-summary">
+    <div class="bar" aria-hidden="true"><span id="bar-fill"></span></div>
+    <span id="progress-text">Yükleniyor…</span>
+    <button id="next-step" type="button" class="primary">Sıradaki adım</button>
+  </div>
+</header>
+
+<section class="path" aria-label="Adım adım yol">
+  <h2>Adım adım yol <small>12 hafta · haftada ~3 saat</small></h2>
+  <ol id="path-steps"></ol>
+</section>
+
+<div class="learn-layout">
+  <section class="graph-wrap" aria-label="Bağlantı haritası">
+    <div class="graph-tools">
+      <label class="sr" for="find">Not ara</label>
+      <input id="find" type="search" placeholder="Not ara…" autocomplete="off" list="note-names">
+      <datalist id="note-names"></datalist>
+      <div id="legend" class="legend" role="group" aria-label="Gösterilecek not türleri"></div>
+      <button id="reset-view" type="button">Ortala</button>
+    </div>
+    <svg id="graph" role="img" aria-label="Eğitim notlarının bağlantı haritası. Bir düğüme tıklayınca not sağda açılır."></svg>
+    <p class="graph-hint">Sürükle: düğümü taşı · Tekerlek: yakınlaş · Boş alanı sürükle: kaydır · Üzerine gel: bağlantıları gör · Tıkla: notu aç</p>
+  </section>
+
+  <article class="reader" aria-live="polite">
+    <div class="reader-head">
+      <button id="back" type="button" title="Önceki not" disabled>←</button>
+      <span id="reader-path" class="reader-path"></span>
+    </div>
+    <div class="reader-actions">
+      <button id="mark" type="button" aria-pressed="false" hidden>Okudum olarak işaretle</button>
+    </div>
+    <div id="reader-body" class="md"><p>Haritadan bir not seçin ya da yukarıdaki yoldan bir hafta açın.</p></div>
+    <section class="backlinks">
+      <h3>Bağlantılı notlar</h3>
+      <ul id="backlinks"></ul>
+    </section>
+    <p class="note">Notlar <code>eğitim/</code> klasöründen salt okunur gösterilir; Obsidian'daki dosyalar değiştirilmez. Notlardaki onay kutuları burada yalnız görüntülenir. İlerleme işaretleri ayrı tutulur ve yalnız siz işaretlediğinizde değişir.</p>
+  </article>
+</div>
+<script src="learn.js"></script>
+</body>
+</html>

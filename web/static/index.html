@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finans Paneli</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="learn.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" aria-label="Takip listesi">
+    <nav class="site-nav" aria-label="Site">
+      <a href="/" aria-current="page">Piyasalar</a>
+      <a href="/learn.html">Eğitim</a>
+    </nav>
+    <form id="search-form" role="search">
+      <label for="search" class="sr">Hisse, endeks veya döviz ara</label>
+      <input id="search" type="search" placeholder="Ara ve ekle (örn. ASELS, altın, AAPL)" autocomplete="off">
+      <ul id="results" class="results" hidden></ul>
+    </form>
+    <h2 class="list-title">★ Favoriler</h2>
+    <ul id="favs" class="watch"></ul>
+    <h2 class="list-title">Takip listesi</h2>
+    <ul id="others" class="watch"></ul>
+    <p class="note">Fiyatlar Yahoo Finance'ten gelir; gecikmeli olabilir, gerçek zamanlı değildir. Yatırım tavsiyesi değildir.</p>
+  </aside>
+
+  <main class="detail">
+    <h1>Piyasalar <span id="today" class="muted"></span></h1>
+
+    <section id="selected" aria-live="polite">
+      <div class="sel-head">
+        <h2><span id="sel-name">—</span> <small id="sel-desc" class="muted"></small></h2>
+        <button id="sel-fav" type="button" class="star" aria-pressed="false" title="Favorilere ekle">☆</button>
+      </div>
+      <p class="price-line"><strong id="sel-price">—</strong> <span id="sel-change"></span> <span id="sel-cur" class="muted"></span></p>
+      <div class="ranges" role="group" aria-label="Grafik aralığı"></div>
+      <div id="chart" class="chart" role="img" aria-label="Fiyat grafiği"></div>
+      <p id="sel-meta" class="note"></p>
+    </section>
+
+    <section class="news-block">
+      <h2>İlgili haberler</h2>
+      <ul id="related" class="news-grid"></ul>
+    </section>
+
+    <section class="news-block">
+      <div class="news-head">
+        <h2>Tüm haberler</h2>
+        <div class="filters" role="group" aria-label="Dil filtresi">
+          <button type="button" data-lang="all" aria-pressed="true">Tümü</button>
+          <button type="button" data-lang="tr" aria-pressed="false">Türkçe</button>
+          <button type="button" data-lang="en" aria-pressed="false">İngilizce</button>
+          <button id="refresh" type="button">Şimdi yenile</button>
+        </div>
+      </div>
+      <p id="status" class="status" role="status">Yükleniyor…</p>
+      <ul id="list" class="news-grid"></ul>
+      <p class="note">Yalnız başlık ve bağlantı gösterilir; haberin tamamı kaynağın sitesindedir. Her sabah 08.30 (Türkiye saati) yenilenir; sunucu o saatte kapalıysa açılışta yenilenir.</p>
+    </section>
+  </main>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
