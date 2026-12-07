@@ -89,7 +89,7 @@ async function loadQuote(sym) {
 async function loadAllQuotes() {
   await Promise.all(watch.map((w) => loadQuote(w.symbol)));
   renderWatch();
-  if (selected) renderSelectedHeader(quotes[selected]);
+  if (selected && !chartHover) renderSelectedHeader(quotes[selected]);
 }
 
 async function toggleFav(sym) {
@@ -169,7 +169,7 @@ function renderSelectedHeader(q) {
   $("sel-cur").textContent = [q.currency, q.exchange].filter(Boolean).join(" · ");
 }
 
-function drawChart(data) {
+function drawSvgChart(data) {
   const box = $("chart"); box.replaceChildren();
   const pts = data.points;
   if (!pts || pts.length < 2) { box.append(el("div", "msg", "Bu aralıkta veri yok (piyasa kapalı olabilir).")); return; }
@@ -181,7 +181,7 @@ function drawChart(data) {
   const y = (v) => T + (1 - (v - min) / span) * (Hh - T - B);
   const svg = document.createElementNS(SVGNS, "svg");
   svg.setAttribute("viewBox", `0 0 ${W} ${Hh}`); svg.setAttribute("preserveAspectRatio", "none");
-  const up = pts[pts.length - 1][1] >= pts[0][1];
+  const up = pts[pts.length - 1][1] >= chartBase(data);
   const color = up ? "var(--chart-up)" : "var(--chart-down)";
   const line = pts.map((p) => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ");
   const area = document.createElementNS(SVGNS, "polygon");
@@ -205,9 +205,130 @@ function drawChart(data) {
   box.setAttribute("aria-label", `${data.name} ${data.range} grafiği: en düşük ${num(lo)}, en yüksek ${num(hi)}`);
 }
 
+// ---------- etkileşimli grafik (TradingView Lightweight Charts) ----------
+// Karşılaştırma tabanı: 1G'de önceki kapanış (başlıktaki "bugün" değişimiyle aynı), diğer aralıklarda aralığın ilk fiyatı.
+function chartBase(data) {
+  return data.range === "1G" && data.previous_close ? data.previous_close : data.points[0][1];
+}
+const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let lw = null;            // {chart, series, markers, base, data, fmt}
+let chartHover = false;   // fare grafikteyken başlık otomatik yenilemede ezilmesin
+let measure = null;       // {start:{time,value}, end:{time,value}, line}
+let lastPoint = null;
+
+function destroyChart() { if (lw) { lw.chart.remove(); lw = null; } measure = null; lastPoint = null; chartHover = false; }
+
+function drawChart(data) {
+  const LWC = window.LightweightCharts;
+  if (!LWC) { $("chart-hint").hidden = true; return drawSvgChart(data); }
+  $("chart-hint").hidden = false;
+  destroyChart();
+  const box = $("chart"); box.replaceChildren();
+  const pts = data.points;
+  if (!pts || pts.length < 2) { box.append(el("div", "msg", "Bu aralıkta veri yok (piyasa kapalı olabilir).")); return; }
+  // Kütüphane kesin artan, tekrarsız zaman ister.
+  const rows = [];
+  for (const [t, v] of [...pts].sort((a, b) => a[0] - b[0])) {
+    if (rows.length && rows[rows.length - 1].time === t) rows[rows.length - 1].value = v; else rows.push({ time: t, value: v });
+  }
+  const base = chartBase(data), last = rows[rows.length - 1].value, up = last >= base;
+  const intraday = data.range === "1G" || data.range === "5G";
+  const fmt = new Intl.DateTimeFormat("tr-TR", intraday
+    ? { timeZone: TZ, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }
+    : { timeZone: TZ, day: "numeric", month: "short", year: "numeric" });
+  const tick = (t, type) => {
+    const d = new Date(t * 1000);
+    const o = type === 0 ? { year: "numeric" } : type === 1 ? { month: "short", year: "2-digit" } : type === 2 ? { day: "numeric", month: "short" } : { hour: "2-digit", minute: "2-digit" };
+    return new Intl.DateTimeFormat("tr-TR", { timeZone: TZ, ...o }).format(d);
+  };
+  const lineC = up ? cssVar("--chart-up") : cssVar("--chart-down");
+  const chart = LWC.createChart(box, {
+    autoSize: true,
+    layout: { background: { type: "solid", color: "transparent" }, textColor: cssVar("--muted"), fontFamily: cssVar("--font-body"), attributionLogo: true },
+    grid: { vertLines: { visible: false }, horzLines: { color: "rgba(70,87,71,.12)" } },
+    rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.12, bottom: 0.08 } },
+    timeScale: { borderVisible: false, timeVisible: intraday, secondsVisible: false, tickMarkFormatter: tick, fixLeftEdge: true, fixRightEdge: true },
+    crosshair: {
+      mode: LWC.CrosshairMode.Magnet,
+      vertLine: { color: cssVar("--muted"), style: LWC.LineStyle.Dashed, width: 1, labelBackgroundColor: cssVar("--primary") },
+      horzLine: { color: cssVar("--muted"), style: LWC.LineStyle.Dashed, width: 1, labelBackgroundColor: cssVar("--primary") },
+    },
+    localization: { locale: "tr-TR", priceFormatter: (p) => num(p), timeFormatter: (t) => fmt.format(new Date(t * 1000)) },
+    handleScroll: false, handleScale: false,   // sürükleme ölçüm içindir (Midas gibi), kaydırma kapalı
+  });
+  const series = chart.addSeries(LWC.AreaSeries, {
+    lineColor: lineC, lineWidth: 2,
+    topColor: up ? "rgba(27,122,62,.28)" : "rgba(208,83,47,.26)", bottomColor: "rgba(255,253,231,0)",
+    priceLineVisible: false, lastValueVisible: true, crosshairMarkerRadius: 5,
+    crosshairMarkerBorderColor: cssVar("--surface"), crosshairMarkerBackgroundColor: lineC,
+    // Ölçek: taban çizgisi (önceki kapanış) görünür kalsın; en az fiyatın %0,3'ü kadar dikey aralık.
+    autoscaleInfoProvider: (orig) => {
+      const r = orig(); if (!r) return r;
+      let lo = Math.min(r.priceRange.minValue, base), hi = Math.max(r.priceRange.maxValue, base);
+      const mid = (lo + hi) / 2, need = Math.abs(mid) * 0.003;
+      if (hi - lo < need) { lo = mid - need / 2; hi = mid + need / 2; }
+      return { priceRange: { minValue: lo, maxValue: hi }, margins: r.margins };
+    },
+  });
+  series.setData(rows);
+  series.createPriceLine({ price: base, color: cssVar("--muted"), lineStyle: LWC.LineStyle.Dotted, lineWidth: 1, axisLabelVisible: true,
+    title: data.range === "1G" ? "Önceki kapanış" : "Aralık başı" });
+  chart.timeScale().fitContent();
+  const markers = LWC.createSeriesMarkers(series, []);
+  lw = { chart, series, markers, base, data, fmt };
+
+  chart.subscribeCrosshairMove((param) => {
+    const pt = param.time != null && param.seriesData.get(series);
+    if (!pt) { lastPoint = null; if (!measure) { chartHover = false; restoreHeader(); } return; }
+    lastPoint = { time: param.time, value: pt.value };
+    chartHover = true;
+    if (measure) { measure.end = lastPoint; showMeasure(); } else showPoint(lastPoint);
+  });
+  box.setAttribute("aria-label", `${data.name} ${data.range} grafiği: en düşük ${num(Math.min(...rows.map((r) => r.value)))}, en yüksek ${num(Math.max(...rows.map((r) => r.value)))}, son ${num(last)}`);
+}
+
+function setChangeText(diff, pct, suffix) {
+  const c = $("sel-change");
+  c.textContent = `${signed(diff)} (${signed(pct)}%) ${suffix}`;
+  c.className = diff > 0 ? "pos" : diff < 0 ? "neg" : "";
+}
+function showPoint(p) {
+  const d = p.value - lw.base;
+  $("sel-price").textContent = num(p.value);
+  setChangeText(d, d / lw.base * 100, `· ${lw.fmt.format(new Date(p.time * 1000))} (${lw.data.range === "1G" ? "önceki kapanışa göre" : "aralık başına göre"})`);
+}
+function showMeasure() {
+  const a = measure.start, b = measure.end;
+  const [s, e] = a.time <= b.time ? [a, b] : [b, a];
+  const d = e.value - s.value;
+  $("sel-price").textContent = num(e.value);
+  setChangeText(d, d / s.value * 100, `· ${lw.fmt.format(new Date(s.time * 1000))} → ${lw.fmt.format(new Date(e.time * 1000))}`);
+  const col = d >= 0 ? cssVar("--chart-up") : cssVar("--chart-down");
+  lw.markers.setMarkers(a.time === b.time ? [{ time: s.time, position: "inBar", color: col, shape: "circle", size: 1 }]
+    : [{ time: s.time, position: "inBar", color: col, shape: "circle", size: 1 }, { time: e.time, position: "inBar", color: col, shape: "circle", size: 1 }]);
+}
+function restoreHeader() { if (selected) renderSelectedHeader(quotes[selected]); }
+
+$("chart").addEventListener("pointerdown", (ev) => {
+  if (!lw || !lastPoint || ev.button !== 0) return;
+  measure = { start: lastPoint, end: lastPoint };
+  measure.line = lw.series.createPriceLine({ price: lastPoint.value, color: cssVar("--accent"), lineStyle: window.LightweightCharts.LineStyle.Dashed, lineWidth: 1, axisLabelVisible: true, title: "Ölçüm başı" });
+  showMeasure();
+});
+function endMeasure() {
+  if (!measure) return;
+  if (lw) { lw.series.removePriceLine(measure.line); lw.markers.setMarkers([]); }
+  measure = null;
+  if (lw && lastPoint) showPoint(lastPoint); else { chartHover = false; restoreHeader(); }
+}
+window.addEventListener("pointerup", endMeasure);
+window.addEventListener("pointercancel", endMeasure);
+$("chart").addEventListener("pointerleave", () => { if (!measure) { chartHover = false; restoreHeader(); } });
+
 async function loadChart() {
   if (!selected) return;
   const sym = selected;
+  destroyChart(); restoreHeader();
   $("chart").replaceChildren(el("div", "msg", "Yükleniyor…"));
   try {
     const r = await fetch(`/api/quote?symbol=${encodeURIComponent(sym)}&range=${range}`);
@@ -217,6 +338,7 @@ async function loadChart() {
     drawChart(d);
     $("sel-meta").textContent = `Veri zamanı: ${d.market_time ? fmtDT.format(new Date(d.market_time * 1000)) : "—"} (Türkiye saati) · Kaynak: ${d.source}` + (d.removed_spikes ? ` · ${d.removed_spikes} hatalı fiyat noktası (tek başına sıçrama) grafikten ayıklandı` : "");
   } catch (e) {
+    destroyChart();
     $("chart").replaceChildren(el("div", "msg", "Grafik verisi alınamadı: " + (e.message || "ağ hatası")));
     $("sel-meta").textContent = "";
   }

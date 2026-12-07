@@ -34,6 +34,7 @@ function currentWeek() { return G.weeks.find((w) => !progress.weeks[w.id]) || G.
 async function setProgress(kind, item, value) {
   const r = await fetch("/api/learn/progress", { method: "POST", headers: H, body: JSON.stringify({ kind, item, value }) });
   if (r.ok) progress = await r.json();
+  else alert("İlerleme kaydedilemedi: " + ((await r.json().catch(() => ({}))).error || "sunucu hatası"));
   updateProgress(); buildPath(); paintNodes(); updateMark();
 }
 
@@ -329,6 +330,17 @@ function renderMarkdown(src) {
   flush();
   return out.join("\n");
 }
+
+// Obsidian'da işaretlenen hafta kutuları: sekmeye dönünce ve 30 sn'de bir yeniden okunur.
+async function refreshProgress() {
+  try {
+    const p = await (await fetch("/api/learn/progress")).json();
+    if (JSON.stringify(p) !== JSON.stringify(progress)) { progress = p; updateProgress(); buildPath(); paintNodes(); updateMark(); }
+  } catch {}
+}
+window.addEventListener("focus", refreshProgress);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshProgress(); });
+setInterval(refreshProgress, 30_000);
 
 window.addEventListener("resize", () => { const w = svg.clientWidth; if (w && Math.abs(w - W) > 40 && G) { edgeEls = []; buildGraph(); } });
 init().catch(() => { $("reader-body").replaceChildren(el("p", "note", "Eğitim verisi yüklenemedi; yerel sunucu çalışıyor mu?")); });

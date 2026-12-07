@@ -1,8 +1,12 @@
 """Eğitim notlarını (eğitim/ klasörü) okuyup bağlantı grafiğine çevirir.
 
-Notlar yalnız OKUNUR; eğitim dosyalarına hiçbir şey yazılmaz.
-İlerleme (okundu / hafta tamam) ayrı dosyada tutulur: web/data/learn-progress.json.
-Kişisel ilerleme yalnız kullanıcının arayüzde kendisi işaretlemesiyle değişir.
+Notlar okunur; tek istisna hafta ilerlemesidir:
+- Hafta tamamlandı bilgisinin TEK kaynağı Obsidian'daki 04-Ilerleme-Takibi.md içindeki
+  "- [ ] Hafta NN — …" satırlarıdır. Site bu kutuları okur; kullanıcı sitede
+  "Bu haftayı tamamladım" dediğinde yalnız o satırdaki kutuyu değiştirir. Obsidian'da
+  işaretlenen kutu da sitede görünür (iki yönlü eşitleme).
+- "Okundu" işaretlerinin Obsidian karşılığı yoktur; web/data/learn-progress.json içinde tutulur.
+Kişisel ilerleme yalnız kullanıcının kendisi işaretlemesiyle değişir.
 """
 from __future__ import annotations
 
@@ -15,6 +19,8 @@ ROOT = Path(__file__).resolve().parent
 NOTES_DIR = ROOT.parent / "eğitim"
 PROGRESS = ROOT / "data" / "learn-progress.json"
 ROADMAP = "01-Yol-Haritasi"
+PROGRESS_NOTE = "04-Ilerleme-Takibi"
+WEEK_BOX = re.compile(r"^(\s*[-*] \[)([ xX])(\]\s+Hafta\s+(\d+)\b)", re.M)
 
 WIKILINK = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]")
 WEEK_HEAD = re.compile(r"^##\s+Hafta\s+(\d+)\s+[—-]\s+(.+)$", re.M)
@@ -99,25 +105,73 @@ def note(note_id: str) -> dict | None:
 
 # ---------- ilerleme (kullanıcı işaretler) ----------
 
-def load_progress() -> dict:
+def _progress_note_path() -> Path | None:
+    for p in NOTES_DIR.rglob(PROGRESS_NOTE + ".md"):
+        return p
+    return None
+
+
+def note_weeks() -> dict:
+    """Obsidian ilerleme notundaki hafta kutuları: {"hafta-01": True, ...} (yalnız işaretliler)."""
+    p = _progress_note_path()
+    if not p:
+        return {}
+    return {f"hafta-{int(m.group(4)):02d}": True for m in WEEK_BOX.finditer(p.read_text("utf-8")) if m.group(2) in "xX"}
+
+
+def _set_week_box(week_id: str, value: bool) -> None:
+    p = _progress_note_path()
+    if not p:
+        raise ValueError("ilerleme notu bulunamadı")
+    n = int(week_id.split("-")[1])
+    raw = p.read_bytes()
+    text = raw.decode("utf-8")
+    found = False
+
+    def repl(m):
+        nonlocal found
+        if int(m.group(4)) != n:
+            return m.group(0)
+        found = True
+        return m.group(1) + ("x" if value else " ") + m.group(3)
+
+    new = WEEK_BOX.sub(repl, text)
+    if not found:
+        raise ValueError(f"ilerleme notunda Hafta {n:02d} satırı yok")
+    if new != text:
+        tmp = p.with_name("." + p.name + ".tmp")  # Obsidian gizli dosyaları listelemez
+        tmp.write_bytes(new.encode("utf-8"))
+        tmp.replace(p)
+
+
+def _load_json() -> dict:
     try:
         d = json.loads(PROGRESS.read_text("utf-8"))
-        return {"read": dict(d.get("read", {})), "weeks": dict(d.get("weeks", {}))}
+        return {"read": dict(d.get("read", {}))}
     except (FileNotFoundError, json.JSONDecodeError):
-        return {"read": {}, "weeks": {}}
+        return {"read": {}}
+
+
+def load_progress() -> dict:
+    return {"read": _load_json()["read"], "weeks": note_weeks(), "weeks_source": f"eğitim/{PROGRESS_NOTE}.md"}
 
 
 def set_progress(kind: str, item: str, value: bool) -> dict:
     if kind not in ("read", "weeks") or not re.fullmatch(r"[\w\-]{1,60}", item or ""):
         raise ValueError("geçersiz ilerleme")
+    if kind == "weeks" and not re.fullmatch(r"hafta-\d{2}", item):
+        raise ValueError("geçersiz hafta")
     with _lock:
-        d = load_progress()
-        if value:
-            d[kind][item] = True
+        if kind == "weeks":
+            _set_week_box(item, value)
         else:
-            d[kind].pop(item, None)
-        PROGRESS.parent.mkdir(parents=True, exist_ok=True)
-        tmp = PROGRESS.with_suffix(".tmp")
-        tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), "utf-8")
-        tmp.replace(PROGRESS)
-        return d
+            d = _load_json()
+            if value:
+                d["read"][item] = True
+            else:
+                d["read"].pop(item, None)
+            PROGRESS.parent.mkdir(parents=True, exist_ok=True)
+            tmp = PROGRESS.with_suffix(".tmp")
+            tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), "utf-8")
+            tmp.replace(PROGRESS)
+        return load_progress()

@@ -121,3 +121,8 @@ button { font:inherit; }
   #selected, .news-block { padding:14px; }
   .news-grid { grid-template-columns: 1fr; }
 }
+
+/* Etkileşimli grafik (Lightweight Charts) */
+.chart { cursor:crosshair; user-select:none; -webkit-user-select:none; touch-action:pan-y; position:relative; }
+.chart-hint { margin-top:6px; }
+#sel-change { font-variant-numeric: tabular-nums; }

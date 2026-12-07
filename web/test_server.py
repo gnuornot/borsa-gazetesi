@@ -158,10 +158,10 @@ class Learning(unittest.TestCase):
         tmp = Path(__file__).parent / "data" / "test-progress.json"
         orig, learning.PROGRESS = learning.PROGRESS, tmp
         try:
-            d = learning.set_progress("weeks", "hafta-01", True)
-            self.assertEqual(d["weeks"], {"hafta-01": True})
-            d = learning.set_progress("weeks", "hafta-01", False)
-            self.assertEqual(d["weeks"], {})
+            d = learning.set_progress("read", "02-Finans-Sozlugu", True)
+            self.assertEqual(d["read"], {"02-Finans-Sozlugu": True})
+            d = learning.set_progress("read", "02-Finans-Sozlugu", False)
+            self.assertEqual(d["read"], {})
             with self.assertRaises(ValueError):
                 learning.set_progress("weeks", "../x", True)
             with self.assertRaises(ValueError):
@@ -169,6 +169,36 @@ class Learning(unittest.TestCase):
         finally:
             learning.PROGRESS = orig
             tmp.unlink(missing_ok=True)
+
+    def test_week_sync_with_obsidian_note(self):
+        import shutil
+        import tempfile
+        src = learning.NOTES_DIR / "04-Ilerleme-Takibi.md"
+        tmpdir = Path(tempfile.mkdtemp())
+        shutil.copy(src, tmpdir / src.name)
+        orig = learning.NOTES_DIR
+        learning.NOTES_DIR = tmpdir
+        try:
+            before = (tmpdir / src.name).read_bytes()
+            d = learning.set_progress("weeks", "hafta-01", True)
+            self.assertEqual(d["weeks"], {"hafta-01": True})  # Hafta 10/11/12 etkilenmez
+            after = (tmpdir / src.name).read_text("utf-8")
+            self.assertIn("- [x] Hafta 01 — Paranın dili", after)
+            self.assertIn("- [ ] Hafta 11 —", after)
+            changed = [a for a, b in zip(before.decode().splitlines(), after.splitlines()) if a != b]
+            self.assertEqual(len(changed), 1)
+            # Obsidian'da elle işaretlenen kutu siteye yansır
+            (tmpdir / src.name).write_text(after.replace("- [ ] Hafta 12", "- [x] Hafta 12"), "utf-8")
+            self.assertEqual(learning.load_progress()["weeks"], {"hafta-01": True, "hafta-12": True})
+            learning.set_progress("weeks", "hafta-01", False)
+            learning.set_progress("weeks", "hafta-12", False)
+            self.assertEqual((tmpdir / src.name).read_bytes(), before)  # bayt bayt geri döner
+            with self.assertRaises(ValueError):
+                learning.set_progress("weeks", "hafta-13", True)
+            self.assertEqual(sorted(p.name for p in tmpdir.iterdir()), [src.name])  # geçici dosya kalmadı
+        finally:
+            learning.NOTES_DIR = orig
+            shutil.rmtree(tmpdir)
 
 
 if __name__ == "__main__":
