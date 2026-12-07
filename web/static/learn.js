@@ -122,7 +122,6 @@ function buildGraph() {
     const tip = svgEl("title"); tip.textContent = n.title;
     g.append(tip, c, t);
     if (n.group === "hafta") { t.style.fill = "#291A15"; t.style.stroke = "none"; t.style.fontSize = "10px"; }
-    g.addEventListener("click", (ev) => { if (!dragMoved) openNote(n.id); ev.stopPropagation(); });
     g.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openNote(n.id); } });
     g.addEventListener("pointerenter", () => hover(n));
     g.addEventListener("pointerleave", () => hover(null));
@@ -220,7 +219,9 @@ svg.addEventListener("pointermove", (ev) => {
     view.x = pan.vx + (ev.clientX - pan.x) * W / r.width; view.y = pan.vy + (ev.clientY - pan.y) * Hh / r.height; draw();
   }
 });
+// Not açma burada yapılır: fare yakalandığı için "click" olayı düğüme değil grafiğe gider.
 svg.addEventListener("pointerup", () => {
+  if (drag && !dragMoved) openNote(drag.n.id);
   if (drag && !drag.wasFixed) { drag.n.fx = null; drag.n.fy = null; }
   drag = null; pan = null; svg.classList.remove("panning");
   setTimeout(() => { dragMoved = false; }, 0);

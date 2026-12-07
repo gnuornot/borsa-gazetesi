@@ -57,7 +57,7 @@ li.active .step { background:#24603F; }
 #graph .edge.week-topic { stroke:var(--primary); stroke-dasharray:4 3; stroke-opacity:.6; }
 #graph .node { cursor:pointer; }
 #graph .node circle { stroke-width:2; }
-#graph .node text { font-size:11px; fill:var(--text); paint-order:stroke; stroke:var(--surface2); stroke-width:3px; pointer-events:none; font-family:var(--font-body); }
+#graph .node text { font-size:11px; fill:var(--text); paint-order:stroke; stroke:var(--surface2); stroke-width:3px; font-family:var(--font-body); }
 #graph .node.week text { font-family:var(--font-head); font-weight:700; }
 #graph .node.unread circle { fill-opacity:.25; }
 #graph .node.current circle { stroke:var(--accent); stroke-width:4; }
