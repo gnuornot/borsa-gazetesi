@@ -18,7 +18,9 @@ Python 3.11 veya üstü. Ek paket gerekmez, API anahtarı gerekmez.
 python3 web/server.py
 ```
 
-Tarayıcıda http://127.0.0.1:8430 adresini aç. Sunucu yalnız bu bilgisayardan erişilebilir. Durdurmak için `Ctrl+C`.
+Komut çalışınca terminalde yazan adresi tarayıcıda aç. Sunucu yalnız bu bilgisayardan erişilebilir. Durdurmak için `Ctrl+C`.
+
+![Piyasalar sayfası: solda takip listesi, sağda BIST 100 grafiği ve haberler](ekran-goruntuleri/panel-genel.png)
 
 ## Test
 
@@ -33,6 +35,14 @@ python3 -m unittest web/test_server.py
 - Grafik etkileşimlidir: fareyle üzerine gelince o anın fiyatı, tarihi ve değişimi başlıkta görünür (1G'de önceki kapanışa, diğer aralıklarda aralık başına göre). Basılı tutup sürükleyince iki nokta arasındaki fark ölçülür.
 - Takip listesi, haber önbelleği ve öğrenme ilerlemesi `web/data/` altında tutulur (depoya eklenmez).
 
+**Fareyle grafiğin üzerine gelince** o anın fiyatı, saati ve önceki kapanışa göre değişimi başlıkta görünür:
+
+![Grafik üzerine gelme: 7 Ara 20:25 fiyatı ve önceki kapanışa göre değişim](ekran-goruntuleri/grafik-uzerine-gelme.png)
+
+**Basılı tutup sürükleyince** iki tarih arasındaki fark ölçülür:
+
+![Grafikte iki nokta arası ölçüm: 2 Nisan → 2 Ekim farkı](ekran-goruntuleri/grafik-olcum.png)
+
 ## Veri kaynakları ve sınırlar
 
 - Fiyat ve grafik: Yahoo Finance'in belgelenmemiş uç noktaları, 60 sn önbellek. Haber vermeden değişebilir, veriler gecikmeli olabilir.
@@ -42,15 +52,25 @@ python3 -m unittest web/test_server.py
 - Grafiklerin dikey ölçeği en az fiyatın %0,3'üdür (küçük dalgalanma çöküş gibi görünmesin).
 - "İlgili haberler" başlıktaki anahtar kelimelerle tam kelime olarak eşleşir; bazı haberleri kaçırabilir.
 
+Haber listesinde her başlığın dili, kaynağı ve yayın saati yazılır; son yenileme zamanı üstte görünür:
+
+![Tüm haberler: dil etiketi, kaynak, yayın saati ve Şimdi yenile düğmesi](ekran-goruntuleri/haberler.png)
+
 ## Tema
 
 "Yeşil Terminal": koyu orman yeşili zemin, krem kartlar, mercan ana eylem (`#228B22`, `#FFFDD0`, `#FF7F50`). Renkler `web/static/style.css` başındaki `:root` içinde. Yazı tipleri Google Fonts'tan yüklenir; internet yoksa sistem yazı tipi kullanılır.
+
+<img src="ekran-goruntuleri/takip-listesi.png" alt="Takip listesi: favoriler yıldızla en üstte, mini grafikler, yükseliş yeşil, düşüş mercan" width="300">
 
 ## Eğitim notları
 
 Obsidian'da bu klasörü kasa olarak aç ve `eğitim/00-BASLA.md` notundan başla. Panelde de "Eğitim" sayfasından notlar arasındaki bağlantılar görülebilir.
 
-## Eğitim haritası (http://127.0.0.1:8430/learn.html)
+<img src="ekran-goruntuleri/egitim-not.png" alt="Sitede açılmış bir eğitim notu; bağlantılar tıklanabilir" width="520">
+
+## Eğitim haritası
+
+Panelin üstündeki "Eğitim" sekmesinden açılır.
 
 - `eğitim/` notlarını salt okunur okur; `[[bağlantı]]` sözdiziminden Obsidian graph view benzeri bir harita çizer (`web/learning.py`, `web/static/learn.*`).
 - Üstte 12 haftalık "Adım adım yol" (`01-Yol-Haritasi.md` içindeki `## Hafta NN — …` başlıklarından üretilir); haftalar haritanın altında turuncu bir yol olarak görünür, her hafta konu notuna kesikli çizgiyle bağlıdır.
@@ -58,3 +78,5 @@ Obsidian'da bu klasörü kasa olarak aç ve `eğitim/00-BASLA.md` notundan başl
 - Hafta ilerlemesi Obsidian ile eşittir: tek kaynak `eğitim/04-Ilerleme-Takibi.md` içindeki `- [ ] Hafta NN — …` satırlarıdır. Sitede "Bu haftayı tamamladım" yalnız o satırın kutusunu değiştirir; Obsidian'da işaretlenen kutu sekmeye dönünce (ya da 30 sn içinde) sitede görünür.
 - "Okudum" işaretlerinin Obsidian karşılığı yok; `web/data/learn-progress.json` içinde tutulur.
 - `scripts/verify_handoff.py` artık işaretli onay kutularını kullanıcı ilerlemesi sayar; kutu dışındaki her değişikliği yine hata olarak bildirir.
+
+![Eğitim haritası: üstte 12 haftalık yol, solda notların bağlantı haritası, sağda açık not](ekran-goruntuleri/egitim-haritasi.png)
