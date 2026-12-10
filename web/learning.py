@@ -189,8 +189,14 @@ def load_progress() -> dict:
     # Görev listesi değişirse eski (artık görev sayılmayan) tikler yüzdeyi şişirmesin.
     valid = {w["id"]: {t["key"] for t in w["tasks"]} for w in weeks(load_notes())}
     tasks = {w: [k for k in ks if k in valid.get(w, ())] for w, ks in d["tasks"].items()}
+    done_weeks = note_weeks()
+    # Tamamlanan haftanın bütün görevleri işaretli görünür (kayda yazılmaz; hafta geri alınınca
+    # kullanıcının kendi tikleri olduğu gibi döner).
+    for w, on in done_weeks.items():
+        if on and valid.get(w):
+            tasks[w] = sorted(valid[w])
     return {"read": d["read"], "tasks": {w: ks for w, ks in tasks.items() if ks}, "checks": d["checks"],
-            "weeks": note_weeks(), "weeks_source": f"eğitim/{PROGRESS_NOTE}.md"}
+            "weeks": done_weeks, "weeks_source": f"eğitim/{PROGRESS_NOTE}.md"}
 
 
 def set_progress(kind: str, item: str, value: bool) -> dict:
@@ -219,6 +225,8 @@ def set_progress(kind: str, item: str, value: bool) -> dict:
                 done = set(d[kind].get(group, []))
                 if kind == "tasks":
                     all_keys = {t["key"] for t in week["tasks"]}
+                    if note_weeks().get(week_id):
+                        done = set(all_keys)  # tamamlanmış haftada tikler hep dolu görünür
                     was_full = all_keys <= done
                 done.add(k) if value else done.discard(k)
                 if done:

@@ -4,7 +4,7 @@
 .save-status.err { color:var(--err-on-side); font-weight:600; }
 
 .nb-layout { display:grid; grid-template-columns: 300px minmax(0,1fr); gap:20px; padding:16px 20px 32px; align-items:start; }
-.nb-side { position:sticky; top:70px; max-height:calc(100vh - 90px); overflow:auto; }
+.nb-side { position:sticky; top:calc(var(--top-h) + 10px); max-height:calc(100vh - var(--top-h) - 20px); overflow:auto; }
 .nb-side h2 { font-size:.8rem; text-transform:uppercase; letter-spacing:.08em; color:var(--accent); margin:14px 4px 2px; }
 .nb-side h2:first-child { margin-top:0; }
 .nb-help { color:var(--on-dark-muted); font-size:.8rem; margin:2px 4px 8px; }

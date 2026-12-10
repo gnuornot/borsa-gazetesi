@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Finans Paneli</title>
+<title>Piyasalar — Borsa Gazetesi</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
@@ -11,14 +12,20 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="learn.css">
 </head>
-<body>
+<body class="market">
+<header class="topbar">
+  <a class="brand" href="/" aria-label="Borsa Gazetesi — Piyasalar">
+    <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path class="p" d="M8 9h48v38a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5z"/><path class="bg" d="M15 18h34v8H15zm0 14h17v5H15zm0 9h13v5H15z"/><path class="a" d="M38 31h11v26l-5.5-4.5L38 57z"/></svg>
+    <span class="brand-text"><b>Borsa Gazetesi</b><small>Gündemi oku, öğrenmeye devam et.</small></span>
+  </a>
+  <nav class="site-nav" aria-label="Site">
+    <a href="/" aria-current="page">Piyasalar</a>
+    <a href="/learn.html">Eğitim</a>
+    <a href="/notlarim.html">Notlarım</a>
+  </nav>
+</header>
 <div class="layout">
   <aside class="sidebar" aria-label="Takip listesi">
-    <nav class="site-nav" aria-label="Site">
-      <a href="/" aria-current="page">Piyasalar</a>
-      <a href="/learn.html">Eğitim</a>
-      <a href="/notlarim.html">Notlarım</a>
-    </nav>
     <form id="search-form" role="search">
       <label for="search" class="sr">Hisse, endeks veya döviz ara</label>
       <input id="search" type="search" placeholder="Ara ve ekle (örn. ASELS, altın, AAPL)" autocomplete="off">

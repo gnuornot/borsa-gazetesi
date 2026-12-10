@@ -56,6 +56,10 @@ Haber listesinde her başlığın dili, kaynağı ve yayın saati yazılır; son
 
 ![Tüm haberler: dil etiketi, kaynak, yayın saati ve Şimdi yenile düğmesi](ekran-goruntuleri/haberler.png)
 
+## Logo ve motto
+
+**Okuma Ayracı:** gazetenin ön sayfası (manşet ve haber satırları) ve kenarından sarkan mercan ayraç. Gazete günlük gündemi, ayraç Eğitim'de kalınan yeri anlatır. Motto: **"Gündemi oku, öğrenmeye devam et."** Simge `web/static/favicon.svg`; sayfalardaki logo temanın renklerini kullanır.
+
 ## Tema
 
 "Yeşil Terminal": koyu orman yeşili zemin, krem kartlar, mercan ana eylem (`#228B22`, `#FFFDD0`, `#FF7F50`). Renkler `web/static/style.css` başındaki `:root` içinde. Yazı tipleri Google Fonts'tan yüklenir; internet yoksa sistem yazı tipi kullanılır.

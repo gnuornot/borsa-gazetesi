@@ -163,8 +163,10 @@ class Learning(unittest.TestCase):
         w = learning.graph()["weeks"][1]
         # Yalnız yapılacak işler tik alır; Konu notu / Öğrenilecek terimler / Hedef bilgi olarak kalır.
         self.assertEqual([t["key"] for t in w["tasks"]], ["izle-oku", "uygulama", "hafta-sonu-ciktisi", "gecis-olcutu"])
-        tmp = Path(__file__).parent / "data" / "test-progress-tasks.json"
-        orig, learning.PROGRESS = learning.PROGRESS, tmp
+        # Gerçek ilerleme notunda tamamlanmış haftalar dolu görünür; kopyada bütün haftalar açık.
+        tmp, shutil = self._copy_notes()
+        orig_dir, orig = learning.NOTES_DIR, learning.PROGRESS
+        learning.NOTES_DIR, learning.PROGRESS = tmp / "eğitim", tmp / "p.json"
         try:
             d = learning.set_progress("tasks", "hafta-02.uygulama", True)
             d = learning.set_progress("tasks", "hafta-02.izle-oku", True)
@@ -176,8 +178,8 @@ class Learning(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     learning.set_progress("tasks", bad, True)
         finally:
-            learning.PROGRESS = orig
-            tmp.unlink(missing_ok=True)
+            learning.NOTES_DIR, learning.PROGRESS = orig_dir, orig
+            shutil.rmtree(tmp)
 
     def test_progress_validation_and_save(self):
         tmp = Path(__file__).parent / "data" / "test-progress.json"
@@ -252,6 +254,25 @@ class Learning(unittest.TestCase):
             d = learning.set_progress("tasks", "hafta-03.uygulama", False)
             self.assertEqual(d["weeks"], {})  # tik geri alınınca hafta da geri alınır
             self.assertEqual(note.read_bytes(), before)
+        finally:
+            learning.NOTES_DIR, learning.PROGRESS = orig_dir, orig_prog
+            shutil.rmtree(tmp)
+
+    def test_completed_week_ticks_all_tasks(self):
+        tmp, shutil = self._copy_notes()
+        orig_dir, orig_prog = learning.NOTES_DIR, learning.PROGRESS
+        learning.NOTES_DIR, learning.PROGRESS = tmp / "eğitim", tmp / "p.json"
+        all4 = ["gecis-olcutu", "hafta-sonu-ciktisi", "izle-oku", "uygulama"]
+        try:
+            learning.set_progress("tasks", "hafta-04.izle-oku", True)
+            d = learning.set_progress("weeks", "hafta-04", True)
+            self.assertEqual(d["tasks"]["hafta-04"], all4)  # "tamamladım" → bütün tikler dolu
+            d = learning.set_progress("weeks", "hafta-04", False)
+            self.assertEqual(d["tasks"]["hafta-04"], ["izle-oku"])  # geri alınınca kendi tiklerin döner
+            learning.set_progress("weeks", "hafta-04", True)
+            d = learning.set_progress("tasks", "hafta-04.uygulama", False)
+            self.assertEqual(d["weeks"], {})  # tamam haftadan tik kaldırılırsa hafta açılır
+            self.assertEqual(d["tasks"]["hafta-04"], ["gecis-olcutu", "hafta-sonu-ciktisi", "izle-oku"])
         finally:
             learning.NOTES_DIR, learning.PROGRESS = orig_dir, orig_prog
             shutil.rmtree(tmp)

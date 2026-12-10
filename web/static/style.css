@@ -4,6 +4,7 @@
    Mod <html data-theme="light|dark"> ile seçilir (theme.js); tüm renkler aşağıdaki değişkenlerdedir.
    Yükseliş = yeşil, düşüş = mercan/kiremit; değişimler ayrıca +/− işaretiyle yazılır. */
 :root {
+  --top-h: 64px;            /* üst çubuk yüksekliği (her sayfada aynı) */
   /* Marka */
   --forest: #228B22;
   --cream: #FFFDD0;
@@ -61,6 +62,7 @@
   --chart-grid: rgba(70,87,71,.12);
   --spark-up: #7CD67C;
   --spark-down: #FF7F50;
+  --logo-primary: #6DCC8A;  /* logo sembolü (yan panel üstünde) */
   color-scheme: light;
 
   --radius: 14px;
@@ -121,6 +123,7 @@
   --chart-grid: rgba(169,179,166,.10);
   --spark-up: #6DCC8A;
   --spark-down: #FF7F50;
+  --logo-primary: #4CB36B;
   --shadow: 0 8px 24px rgba(0,0,0,.5);
 }
 * { box-sizing: border-box; }
@@ -129,10 +132,10 @@ h1, h2, .list-title { font-family:var(--font-head); }
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
 .muted { color:var(--muted); font-weight:normal; }
 .note { color:var(--muted); font-size:.8rem; margin:8px 0; }
-.layout { display:grid; grid-template-columns: 380px 1fr; min-height:100vh; }
+.layout { display:grid; grid-template-columns: 380px 1fr; min-height:calc(100vh - var(--top-h)); }
 
 /* Sol: takip listesi */
-.sidebar { background:var(--side); color:var(--on-dark); padding:14px; overflow:auto; max-height:100vh; position:sticky; top:0; border-right:1px solid var(--side-line); }
+.sidebar { background:var(--side); color:var(--on-dark); padding:14px; overflow:auto; max-height:calc(100vh - var(--top-h)); position:sticky; top:var(--top-h); border-right:1px solid var(--side-line); }
 .sidebar .note { color:var(--on-dark-muted); }
 #search-form { position:relative; }
 #search { width:100%; padding:9px 12px; border-radius:var(--radius-sm); border:1px solid var(--side-strong); background:var(--side-hover); color:var(--on-dark); font:inherit; }
@@ -217,3 +220,16 @@ button { font:inherit; }
 .site-nav .theme-toggle:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
 #selected, .news-block { border:1px solid transparent; }
 :root[data-theme="dark"] #selected, :root[data-theme="dark"] .news-block { border-color:var(--line-soft); }
+
+/* Logo: Okuma Ayracı — gazete ön sayfası + eğitimde kalınan yeri gösteren mercan ayraç */
+.brand { display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--on-dark); border-radius:var(--radius-sm); }
+.brand:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.brand-mark { width:38px; height:38px; flex:none; }
+.brand-mark .p { fill:var(--logo-primary); }
+.brand-mark .bg { fill:var(--side); }
+.brand-mark .a { fill:var(--accent); }
+.brand-text b { display:block; font-family:var(--font-head); font-size:1.2rem; line-height:1.1; letter-spacing:-.01em; }
+.brand-text small { display:block; font-size:.76rem; color:var(--on-dark-muted); margin-top:2px; }
+.topbar .brand-mark { width:32px; height:32px; }
+.topbar .brand-text b { font-size:1.05rem; }
+@media (max-width: 1100px) { .topbar .brand-text small { display:none; } }

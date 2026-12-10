@@ -36,6 +36,7 @@ function weekPct(w) {
   return total ? Math.round((progress.tasks?.[w.id] || []).length / total * 100) : 0;
 }
 const weekById = (id) => G.weeks.find((w) => w.id === id);
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const isDone = (n) => n.group === "hafta" ? !!progress.weeks[n.id] : !!progress.read[n.id];
 function currentWeek() { return G.weeks.find((w) => !progress.weeks[w.id]) || G.weeks[G.weeks.length - 1]; }
@@ -357,11 +358,18 @@ function paintTasks() {
   const w = weekById(selected);
   if (!w) return;
   const done = progress.tasks?.[w.id] || [];
+  // Birden çok kutu aynı anda işaretlenirse (hafta tamamlandı) sırayla, tek tek tiklenir.
+  let delay = 0;
   body.querySelectorAll(".task-box[data-task]").forEach((b) => {
     const on = done.includes(b.dataset.task);
-    b.setAttribute("aria-pressed", String(on));
-    b.setAttribute("aria-label", (on ? "Yapıldı: " : "Yapılmadı: ") + b.nextElementSibling.textContent.replace(/:$/, ""));
-    b.textContent = on ? "✓" : "";
+    const paint = () => {
+      b.setAttribute("aria-pressed", String(on));
+      b.setAttribute("aria-label", (on ? "Yapıldı: " : "Yapılmadı: ") + b.nextElementSibling.textContent.replace(/:$/, ""));
+      b.textContent = on ? "✓" : "";
+    };
+    clearTimeout(b._tick);
+    if (on && b.getAttribute("aria-pressed") === "false" && !REDUCED) { b._tick = setTimeout(paint, delay); delay += 180; }
+    else paint();
   });
   const meter = body.querySelector(".week-meter");
   if (meter) {

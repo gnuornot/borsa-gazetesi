@@ -3,13 +3,17 @@ body.learn { min-height:100vh; }
 
 /* Site menüsü (her iki sayfada) */
 .site-nav { display:flex; gap:4px; }
-.sidebar .site-nav { margin-bottom:12px; }
 .site-nav a { color:var(--on-dark-muted); text-decoration:none; font-family:var(--font-head); font-weight:600; padding:6px 12px; border-radius:var(--radius-sm); }
 .site-nav a:hover { color:var(--on-dark); background:var(--side-active); }
 .site-nav a[aria-current="page"] { color:var(--on-accent); background:var(--accent); }
 .site-nav a:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
 
-.topbar { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; padding:12px 20px; background:var(--side); border-bottom:1px solid var(--side-line); position:sticky; top:0; z-index:10; }
+/* Üst çubuk her sayfada aynı: logo + menü solda sabit, sayfaya özel bilgiler sağda. */
+.topbar { display:flex; justify-content:flex-start; align-items:center; gap:24px; flex-wrap:nowrap; min-height:var(--top-h); box-sizing:border-box; padding:0 20px; background:var(--side); border-bottom:1px solid var(--side-line); position:sticky; top:0; z-index:10; }
+.topbar > :last-child:not(.site-nav):not(.brand) { margin-left:auto; }
+.topbar .brand, .topbar .site-nav { flex:none; }  /* sağdaki bilgiler sıkışsa da logo ve menü kaymasın */
+.topbar .brand-text b { white-space:nowrap; }
+.topbar .progress-summary { min-width:0; flex-wrap:wrap; justify-content:flex-end; }
 .progress-summary { display:flex; align-items:center; gap:12px; color:var(--on-dark-muted); font-size:.9rem; }
 .bar { width:160px; height:8px; background:var(--side-line); border-radius:99px; overflow:hidden; }
 .bar span { display:block; height:100%; width:0; background:var(--accent); transition:width .4s; }
@@ -87,7 +91,7 @@ li.done .step-pct { display:none; }
 #graph.hovering .edge.near { stroke-opacity:1; stroke-width:2; }
 .graph-hint { font-size:.75rem; color:var(--muted); margin:6px 2px 0; }
 
-.reader { background:var(--surface); color:var(--text); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px 20px; max-height:calc(100vh - 210px); overflow:auto; position:sticky; top:70px; }
+.reader { background:var(--surface); color:var(--text); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px 20px; max-height:calc(100vh - 210px); overflow:auto; position:sticky; top:calc(var(--top-h) + 10px); }
 .reader-head { display:flex; align-items:center; gap:10px; }
 .reader-path { font-size:.78rem; color:var(--muted); }
 .reader-actions { margin:8px 0; }
@@ -116,6 +120,9 @@ li.done .step-pct { display:none; }
 .md li.task .box { display:inline-block; width:1.2em; color:var(--muted); }
 .md hr { border:0; border-top:1px solid var(--line-soft); }
 
+@media (max-width: 700px) {
+  .topbar { flex-wrap:wrap; padding:8px 12px; gap:8px 16px; }
+}
 @media (max-width: 1000px) {
   .learn-layout { grid-template-columns: 1fr; }
   .reader { position:static; max-height:none; }
